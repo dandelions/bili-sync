@@ -251,6 +251,8 @@ pub async fn update_video_source(
 ) -> Result<ApiResponse<UpdateVideoSourceResponse>, ApiError> {
     let rule_display = request.rule.as_ref().map(|rule| rule.to_string());
     let has_audio_path_field = request.audio_path.is_some();
+    let has_custom_filter_option = request.filter_option.is_some();
+    let use_global_filter_option = !has_custom_filter_option;
     let audio_path = request
         .audio_path
         .as_deref()
@@ -301,7 +303,8 @@ pub async fn update_video_source(
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
     let should_reset_media = matches!(source_type.as_str(), "normal_videos" | "normal_video")
-        || filter_option.is_some()
+        || has_custom_filter_option
+        || use_global_filter_option
         || has_video_name_field
         || has_audio_path_field;
     let active_model = match source_type.as_str() {

@@ -156,7 +156,9 @@
 	}
 
 	$: selectedCount = selectedVideoIds.size;
-	$: allVideosSelected = !!videosData?.videos.length && videosData.videos.every((video) => selectedVideoIds.has(video.id));
+	$: allVideosSelected =
+		!!videosData?.videos.length &&
+		videosData.videos.every((video) => selectedVideoIds.has(video.id));
 	$: someVideosSelected = selectedCount > 0 && !allVideosSelected;
 
 	function toggleVideoSelection(id: number) {
@@ -227,8 +229,10 @@
 	function getOverallStatus(video: VideoInfo): { text: string; className: string } {
 		if (!video.valid) return { text: '失效', className: 'text-muted-foreground' };
 		if (!video.should_download) return { text: '跳过', className: 'text-muted-foreground' };
-		if (video.download_status.every((status) => status === 7)) return { text: '完成', className: 'text-emerald-600' };
-		if (video.download_status.some((status) => status > 0 && status < 7)) return { text: '失败', className: 'text-destructive' };
+		if (video.download_status.every((status) => status === 7))
+			return { text: '完成', className: 'text-emerald-600' };
+		if (video.download_status.some((status) => status > 0 && status < 7))
+			return { text: '失败', className: 'text-destructive' };
 		return { text: '等待', className: 'text-amber-600' };
 	}
 
@@ -481,7 +485,7 @@
 	<title>主页 - Bili Sync</title>
 </svelte:head>
 
-<div class="mb-4 flex items-center justify-between">
+<div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 	<SearchBar
 		placeholder="搜索视频标题或 BV 号.."
 		value={$appStateStore.query}
@@ -491,7 +495,7 @@
 			goto(`/${ToQuery($appStateStore)}`);
 		}}
 	></SearchBar>
-	<div class="flex items-center gap-3">
+	<div class="flex flex-wrap items-center gap-3">
 		<div class="flex items-center gap-1">
 			<span class="text-muted-foreground text-xs">创建时间:</span>
 			<CreatedTimeFilter
@@ -576,7 +580,9 @@
 	<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 		<div class="flex items-center gap-6">
 			<div class="text-sm font-medium">共 {videosData.total_count} 个视频</div>
-			<div class="text-sm font-medium">当前第 {$appStateStore.currentPage + 1} / {totalPages} 页</div>
+			<div class="text-sm font-medium">
+				当前第 {$appStateStore.currentPage + 1} / {totalPages} 页
+			</div>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
 			{#if selectedCount > 0}
@@ -662,10 +668,12 @@
 		</span>
 	</div>
 	{#if viewMode === 'card'}
-		<div class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+		<div
+			class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+		>
 			{#each videosData.videos as video (video.id)}
 				<div class="relative min-w-0">
-					<div class="absolute top-3 left-3 z-10 rounded bg-background/90 p-1 shadow-sm">
+					<div class="bg-background/90 absolute top-3 left-3 z-10 rounded p-1 shadow-sm">
 						<Checkbox
 							checked={selectedVideoIds.has(video.id)}
 							onclick={() => toggleVideoSelection(video.id)}
@@ -727,7 +735,12 @@
 							<td class="px-3 py-3">{getVideoSource(video)?.name || '未知'}</td>
 							<td class={`px-3 py-3 font-medium ${status.className}`}>{status.text}</td>
 							<td class="px-3 py-3 text-right">
-								<Button size="sm" variant="ghost" onclick={() => goto(`/video/${video.id}`)} aria-label="查看详情">
+								<Button
+									size="sm"
+									variant="ghost"
+									onclick={() => goto(`/video/${video.id}`)}
+									aria-label="查看详情"
+								>
 									<InfoIcon class="h-4 w-4" />
 								</Button>
 							</td>
@@ -738,7 +751,11 @@
 		</div>
 	{/if}
 
-	<Pagination currentPage={$appStateStore.currentPage} {totalPages} onPageChange={handlePageChange} />
+	<Pagination
+		currentPage={$appStateStore.currentPage}
+		{totalPages}
+		onPageChange={handlePageChange}
+	/>
 {:else}
 	<div class="flex items-center justify-center py-16">
 		<div class="space-y-3 text-center">
@@ -834,7 +851,8 @@
 		<AlertDialog.Header>
 			<AlertDialog.Title>提取选中视频的音频</AlertDialog.Title>
 			<AlertDialog.Description>
-				将读取选中视频的本地文件，并使用 ffmpeg 提取音频，保存为同名的 m4a 文件。音频会保存到视频目录下的 Audio 子目录。
+				将读取选中视频的本地文件，并使用 ffmpeg 提取音频，保存为同名的 m4a
+				文件。音频会保存到视频目录下的 Audio 子目录。
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>

@@ -43,7 +43,10 @@
 	const PRESET_TEMPLATES = [
 		{ template: '{{title}}', label: '默认标题' },
 		{ template: '{{collection_name}}/{{title}}', label: '合集目录/视频标题' },
-		{ template: '{{collection_name}}/{{title}}/{{pid_pad}} - {{ptitle}}', label: '合集目录/视频标题/01 - 分P标题' },
+		{
+			template: '{{collection_name}}/{{title}}/{{pid_pad}} - {{ptitle}}',
+			label: '合集目录/视频标题/01 - 分P标题'
+		},
 		{ template: '{{title}}/{{pid_pad}} - {{ptitle}}', label: '多P：01 - 分P标题（序号在前）' },
 		{ template: '{{title}}/{{ptitle}} - {{pid_pad}}', label: '多P：分P标题 - 01（序号在后）' },
 		{ template: '{{title}}/{{P_pad}} - {{ptitle}}', label: '多P：P01 - 分P标题（P01在前）' },
@@ -407,10 +410,14 @@
 		{/if}
 
 		<!-- 变量参考与提示说明 -->
-		<div class="text-muted-foreground flex items-center justify-between pt-0.5 text-xs">
+		<div class="text-muted-foreground space-y-2 pt-0.5 text-xs">
 			<p>{description || '留空则使用全局默认模板。支持 Handlebars 模板语法。'}</p>
+			<p class="text-muted-foreground leading-relaxed sm:hidden">
+				<span class="font-mono">{'{{ptitle}}'}</span>：多P视频使用分页标题，单P视频使用视频标题；
+				<span class="font-mono">{'{{truncate title 10}}'}</span>：截取标题前 10 个字符。
+			</p>
 			{#if !isAdding}
-				<div class="hidden items-center gap-1 text-[11px] sm:flex">
+				<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
 					<span>可用变量：</span>
 					{#each VARIABLES as v}
 						<button

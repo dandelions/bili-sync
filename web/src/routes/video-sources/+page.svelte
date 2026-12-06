@@ -43,10 +43,12 @@
 	import FilterOptionEditor from '$lib/components/filter-option-editor.svelte';
 	import VideoNameTemplateSelector from '$lib/components/video-name-template-selector.svelte';
 	import DownloadPathSelector from '$lib/components/download-path-selector.svelte';
+	import SearchBar from '$lib/components/search-bar.svelte';
 
 	let videoSourcesData: VideoSourcesDetailsResponse | null = null;
 	let loading = false;
 	let activeTab = 'favorites';
+	let sourceSearchQuery = '';
 	let globalFilterOption: FilterOption | null = null;
 	let globalVideoName = '';
 
@@ -327,12 +329,13 @@
 			return;
 		}
 		const trimmedAudioPath = isEditSaveAudio ? editForm.audioPath.trim() : '';
-		const filterOptionPayload = useCustomFilterOption && editFilterOption
-			? {
-					...editFilterOption,
-					audio_path: trimmedAudioPath || null
-				}
-			: null;
+		const filterOptionPayload =
+			useCustomFilterOption && editFilterOption
+				? {
+						...editFilterOption,
+						audio_path: trimmedAudioPath || null
+					}
+				: null;
 		saving = true;
 		try {
 			let response = await api.updateVideoSource(editingType, editingSource.id, {
@@ -422,7 +425,16 @@
 
 	function getSourcesForTab(tabValue: string): VideoSourceDetail[] {
 		if (!videoSourcesData) return [];
-		return videoSourcesData[tabValue as keyof VideoSourcesDetailsResponse] as VideoSourceDetail[];
+		const sources = videoSourcesData[
+			tabValue as keyof VideoSourcesDetailsResponse
+		] as VideoSourceDetail[];
+		const query = sourceSearchQuery.trim().toLocaleLowerCase();
+		if (!query) return sources;
+		return sources.filter((source) =>
+			[source.name, source.path, source.audioPath ?? '', source.videoName ?? ''].some((value) =>
+				value.toLocaleLowerCase().includes(query)
+			)
+		);
 	}
 
 	// 打开添加对话框
@@ -486,10 +498,7 @@
 						toast.error('请填写完整的普通视频信息');
 						return;
 					}
-					if (
-						normalVideoForm.downloadMode === 'video_audio' &&
-						!normalVideoForm.audioPath.trim()
-					) {
+					if (normalVideoForm.downloadMode === 'video_audio' && !normalVideoForm.audioPath.trim()) {
 						toast.error('同时下载视频和音频时，请指定音频的存储位置');
 						return;
 					}
@@ -553,8 +562,12 @@
 			{#each Object.entries(TAB_CONFIG) as [key, config] (key)}
 				{@const sources = getSourcesForTab(key)}
 				<Tabs.Content value={key} class="mt-6">
-					<div class="mb-4 flex items-center justify-between">
-						<div></div>
+					<div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+						<SearchBar
+							placeholder="搜索名称、路径或文件名模板"
+							value={sourceSearchQuery}
+							onSearch={(value) => (sourceSearchQuery = value)}
+						/>
 						{#if key === 'favorites' || key === 'collections' || key === 'submissions' || key === 'normal_videos'}
 							<Button size="sm" onclick={() => openAddDialog(key)} class="flex items-center gap-2">
 								<PlusIcon class="h-4 w-4" />
@@ -1122,11 +1135,15 @@
 								<option value="audio">仅音频</option>
 								<option value="video_audio">视频和音频</option>
 							</select>
-							<p class="text-muted-foreground mt-1 text-xs">默认下载视频；支持同时或单独保存音频。</p>
+							<p class="text-muted-foreground mt-1 text-xs">
+								默认下载视频；支持同时或单独保存音频。
+							</p>
 						</div>
 						{#if normalVideoForm.downloadMode === 'audio' || normalVideoForm.downloadMode === 'video_audio'}
 							<div>
-								<Label for="normal-video-audio-format" class="text-sm font-medium">音频保存格式</Label>
+								<Label for="normal-video-audio-format" class="text-sm font-medium"
+									>音频保存格式</Label
+								>
 								<select
 									id="normal-video-audio-format"
 									bind:value={normalVideoForm.audioFormat}
@@ -1136,7 +1153,9 @@
 									<option value="mp3">MP3 (ffmpeg 转码兼容格式)</option>
 									<option value="m4b">M4B (音频书/标记格式)</option>
 								</select>
-								<p class="text-muted-foreground mt-1 text-xs">若选择 MP3，将通过 ffmpeg 自动转码。</p>
+								<p class="text-muted-foreground mt-1 text-xs">
+									若选择 MP3，将通过 ffmpeg 自动转码。
+								</p>
 							</div>
 						{/if}
 						<div>
