@@ -5,6 +5,7 @@
 	export let placeholder: string = '搜索视频..';
 	export let value: string = '';
 	export let onSearch: ((query: string) => void) | undefined = undefined;
+	export let searchOnInput: boolean = false;
 	function handleSearch() {
 		onSearch?.(value);
 	}
@@ -18,6 +19,11 @@
 			{placeholder}
 			bind:value
 			class="h-8 w-full border-0 pr-3 pl-7 text-sm shadow-none focus-visible:ring-0"
+			oninput={(e: Event & { currentTarget: HTMLInputElement }) => {
+				if (searchOnInput) {
+					onSearch?.((e.currentTarget as HTMLInputElement).value);
+				}
+			}}
 			onkeydown={(e: KeyboardEvent) => {
 				if (e.key === 'Enter') {
 					handleSearch();

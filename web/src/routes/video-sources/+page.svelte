@@ -638,6 +638,7 @@
 						<SearchBar
 							placeholder="搜索名称、路径或文件名模板"
 							value={sourceSearchQuery}
+							searchOnInput={true}
 							onSearch={(value) => (sourceSearchQuery = value)}
 						/>
 						{#if key === 'favorites' || key === 'collections' || key === 'submissions' || key === 'normal_videos'}
