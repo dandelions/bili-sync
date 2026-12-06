@@ -122,6 +122,13 @@ pub struct InsertFavoriteRequest {
     pub fid: i64,
     #[validate(custom(function = "crate::utils::validation::validate_path"))]
     pub path: String,
+    #[validate(custom(function = "crate::utils::validation::validate_optional_path"))]
+    #[serde(rename = "audioPath")]
+    pub audio_path: Option<String>,
+    #[serde(default, rename = "downloadMode")]
+    pub download_mode: NormalVideoDownloadMode,
+    #[serde(rename = "audioFormat")]
+    pub audio_format: Option<AudioFormat>,
 }
 
 #[derive(Deserialize, Validate)]
@@ -132,6 +139,13 @@ pub struct InsertCollectionRequest {
     pub collection_type: CollectionType,
     #[validate(custom(function = "crate::utils::validation::validate_path"))]
     pub path: String,
+    #[validate(custom(function = "crate::utils::validation::validate_optional_path"))]
+    #[serde(rename = "audioPath")]
+    pub audio_path: Option<String>,
+    #[serde(default, rename = "downloadMode")]
+    pub download_mode: NormalVideoDownloadMode,
+    #[serde(rename = "audioFormat")]
+    pub audio_format: Option<AudioFormat>,
 }
 
 #[derive(Deserialize, Validate)]
@@ -139,6 +153,13 @@ pub struct InsertSubmissionRequest {
     pub upper_id: i64,
     #[validate(custom(function = "crate::utils::validation::validate_path"))]
     pub path: String,
+    #[validate(custom(function = "crate::utils::validation::validate_optional_path"))]
+    #[serde(rename = "audioPath")]
+    pub audio_path: Option<String>,
+    #[serde(default, rename = "downloadMode")]
+    pub download_mode: NormalVideoDownloadMode,
+    #[serde(rename = "audioFormat")]
+    pub audio_format: Option<AudioFormat>,
 }
 
 #[derive(Deserialize, Clone, Copy)]

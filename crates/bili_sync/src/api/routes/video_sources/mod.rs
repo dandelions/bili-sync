@@ -19,7 +19,7 @@ use crate::adapter::{_ActiveModel, VideoSource as _, VideoSourceEnum};
 use crate::api::error::InnerApiError;
 use crate::api::request::{
     DefaultPathRequest, FullSyncVideoSourceRequest, InsertCollectionRequest, InsertFavoriteRequest,
-    InsertSubmissionRequest, UpdateVideoSourceRequest,
+    InsertSubmissionRequest, NormalVideoDownloadMode, UpdateVideoSourceRequest,
 };
 use crate::api::response::{
     FullSyncVideoSourceResponse, UpdateVideoSourceResponse, VideoSource, VideoSourceDetail,
@@ -619,6 +619,32 @@ pub async fn full_sync_video_source(
     }))
 }
 
+fn build_filter_option(
+    download_mode: NormalVideoDownloadMode,
+    audio_format: Option<crate::bilibili::AudioFormat>,
+    audio_path: Option<String>,
+) -> Result<(serde_json::Value, Option<String>), ApiError> {
+    let mut filter_option = VersionedConfig::get().read().filter_option.clone();
+    filter_option.audio_only = matches!(download_mode, NormalVideoDownloadMode::Audio);
+    filter_option.save_audio = matches!(download_mode, NormalVideoDownloadMode::VideoAudio);
+    if let Some(audio_format) = audio_format {
+        filter_option.audio_format = audio_format;
+    }
+    let audio_path = if matches!(download_mode, NormalVideoDownloadMode::VideoAudio) {
+        let audio_path = audio_path
+            .map(|path| path.trim().to_string())
+            .filter(|path| !path.is_empty());
+        if audio_path.is_none() {
+            return Err(InnerApiError::BadRequest("同时下载视频和音频时，请指定音频存储位置".to_string()).into());
+        }
+        audio_path
+    } else {
+        None
+    };
+    filter_option.audio_path = audio_path.clone();
+    Ok((serde_json::to_value(filter_option)?, audio_path))
+}
+
 /// 新增收藏夹订阅
 pub async fn insert_favorite(
     Extension(db): Extension<DatabaseConnection>,
@@ -628,10 +654,13 @@ pub async fn insert_favorite(
     let credential = &VersionedConfig::get().read().credential;
     let favorite = FavoriteList::new(bili_client.as_ref(), request.fid.to_string(), credential);
     let favorite_info = favorite.get_info().await?;
+    let (filter_option, audio_path) = build_filter_option(request.download_mode, request.audio_format, request.audio_path)?;
     favorite::Entity::insert(favorite::ActiveModel {
         f_id: Set(favorite_info.id),
         name: Set(favorite_info.title.clone()),
         path: Set(request.path),
+        audio_path: Set(audio_path),
+        filter_option: Set(Some(filter_option)),
         enabled: Set(false),
         ..Default::default()
     })
@@ -657,12 +686,15 @@ pub async fn insert_collection(
         credential,
     );
     let collection_info = collection.get_info().await?;
+    let (filter_option, audio_path) = build_filter_option(request.download_mode, request.audio_format, request.audio_path)?;
     collection::Entity::insert(collection::ActiveModel {
         s_id: Set(collection_info.sid),
         m_id: Set(collection_info.mid),
         r#type: Set(collection_info.collection_type.into()),
         name: Set(collection_info.name.clone()),
         path: Set(request.path),
+        audio_path: Set(audio_path),
+        filter_option: Set(Some(filter_option)),
         enabled: Set(false),
         ..Default::default()
     })
@@ -681,10 +713,13 @@ pub async fn insert_submission(
     let credential = &VersionedConfig::get().read().credential;
     let submission = Submission::new(bili_client.as_ref(), request.upper_id.to_string(), credential);
     let upper = submission.get_info().await?;
+    let (filter_option, audio_path) = build_filter_option(request.download_mode, request.audio_format, request.audio_path)?;
     submission::Entity::insert(submission::ActiveModel {
         upper_id: Set(upper.mid.parse()?),
         upper_name: Set(upper.name),
         path: Set(request.path),
+        audio_path: Set(audio_path),
+        filter_option: Set(Some(filter_option)),
         enabled: Set(false),
         ..Default::default()
     })

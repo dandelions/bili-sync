@@ -43,6 +43,7 @@
 	import FilterOptionEditor from '$lib/components/filter-option-editor.svelte';
 	import VideoNameTemplateSelector from '$lib/components/video-name-template-selector.svelte';
 	import DownloadPathSelector from '$lib/components/download-path-selector.svelte';
+	import VideoSourceDownloadOptions from '$lib/components/video-source-download-options.svelte';
 	import SearchBar from '$lib/components/search-bar.svelte';
 
 	let videoSourcesData: VideoSourcesDetailsResponse | null = null;
@@ -110,6 +111,9 @@
 	$: isEditSaveAudio =
 		(useCustomFilterOption ? editFilterOption?.save_audio : globalFilterOption?.save_audio) ??
 		false;
+	$: isEditAudioOnly =
+		(useCustomFilterOption ? editFilterOption?.audio_only : globalFilterOption?.audio_only) ??
+		false;
 
 	// 规则评估对话框状态
 	let showEvaluateDialog = false;
@@ -151,13 +155,35 @@
 		videoName: '',
 		enabled: false,
 		rule: null as Rule | null,
-		useDynamicApi: null as boolean | null
+		useDynamicApi: null as boolean | null,
+		downloadMode: 'video' as NormalVideoDownloadMode,
+		audioFormat: 'm4a' as AudioFormat
 	};
 
 	// 表单数据
-	let favoriteForm = { fid: '', path: '' };
-	let collectionForm = { sid: '', mid: '', collection_type: '2', path: '' }; // 默认为合集
-	let submissionForm = { upper_id: '', path: '' };
+	let favoriteForm = {
+		fid: '',
+		path: '',
+		audioPath: '',
+		downloadMode: 'video' as NormalVideoDownloadMode,
+		audioFormat: 'm4a' as AudioFormat
+	};
+	let collectionForm = {
+		sid: '',
+		mid: '',
+		collection_type: '2',
+		path: '',
+		audioPath: '',
+		downloadMode: 'video' as NormalVideoDownloadMode,
+		audioFormat: 'm4a' as AudioFormat
+	}; // 默认为合集
+	let submissionForm = {
+		upper_id: '',
+		path: '',
+		audioPath: '',
+		downloadMode: 'video' as NormalVideoDownloadMode,
+		audioFormat: 'm4a' as AudioFormat
+	};
 	let normalVideoForm: {
 		video: string;
 		path: string;
@@ -209,18 +235,23 @@
 		editingSource = source;
 		editingType = type;
 		editingIdx = idx;
+		const filterOption = source.filterOption ?? globalFilterOption!;
 		editForm = {
 			path: source.path,
-			audioPath: source.audioPath ?? source.filterOption?.audio_path ?? '',
+			audioPath: source.audioPath ?? filterOption.audio_path ?? '',
 			videoName: source.videoName ?? '',
 			enabled: source.enabled,
 			useDynamicApi: source.useDynamicApi,
-			rule: source.rule
+			rule: source.rule,
+			downloadMode: filterOption.audio_only
+				? 'audio'
+				: filterOption.save_audio
+					? 'video_audio'
+					: 'video',
+			audioFormat: filterOption.audio_format ?? 'm4a'
 		};
 		useCustomFilterOption = source.filterOption !== null;
-		editFilterOption = normalizeFilterOption(
-			structuredClone(source.filterOption ?? globalFilterOption!)
-		);
+		editFilterOption = normalizeFilterOption(structuredClone(filterOption));
 		showEditDialog = true;
 	}
 
@@ -441,9 +472,29 @@
 	function openAddDialog(type: 'favorites' | 'collections' | 'submissions' | 'normal_videos') {
 		addDialogType = type;
 		// 重置表单
-		favoriteForm = { fid: '', path: '' };
-		collectionForm = { sid: '', mid: '', collection_type: '2', path: '' };
-		submissionForm = { upper_id: '', path: '' };
+		favoriteForm = {
+			fid: '',
+			path: '',
+			audioPath: '',
+			downloadMode: 'video',
+			audioFormat: 'm4a'
+		};
+		collectionForm = {
+			sid: '',
+			mid: '',
+			collection_type: '2',
+			path: '',
+			audioPath: '',
+			downloadMode: 'video',
+			audioFormat: 'm4a'
+		};
+		submissionForm = {
+			upper_id: '',
+			path: '',
+			audioPath: '',
+			downloadMode: 'video',
+			audioFormat: 'm4a'
+		};
 		normalVideoForm = {
 			video: '',
 			path: '',
@@ -466,9 +517,16 @@
 						toast.error('请填写完整的收藏夹信息');
 						return;
 					}
+					if (favoriteForm.downloadMode === 'video_audio' && !favoriteForm.audioPath.trim()) {
+						toast.error('同时下载视频和音频时，请指定音频存储位置');
+						return;
+					}
 					await api.insertFavorite({
 						fid: parseInt(favoriteForm.fid),
-						path: favoriteForm.path
+						path: favoriteForm.path.trim(),
+						audioPath: favoriteForm.audioPath.trim() || undefined,
+						downloadMode: favoriteForm.downloadMode,
+						audioFormat: favoriteForm.audioFormat
 					});
 					break;
 				case 'collections':
@@ -476,11 +534,18 @@
 						toast.error('请填写完整的合集信息');
 						return;
 					}
+					if (collectionForm.downloadMode === 'video_audio' && !collectionForm.audioPath.trim()) {
+						toast.error('同时下载视频和音频时，请指定音频存储位置');
+						return;
+					}
 					await api.insertCollection({
 						sid: parseInt(collectionForm.sid),
 						mid: parseInt(collectionForm.mid),
 						collection_type: parseInt(collectionForm.collection_type),
-						path: collectionForm.path
+						path: collectionForm.path.trim(),
+						audioPath: collectionForm.audioPath.trim() || undefined,
+						downloadMode: collectionForm.downloadMode,
+						audioFormat: collectionForm.audioFormat
 					});
 					break;
 				case 'submissions':
@@ -488,9 +553,16 @@
 						toast.error('请填写完整的用户投稿信息');
 						return;
 					}
+					if (submissionForm.downloadMode === 'video_audio' && !submissionForm.audioPath.trim()) {
+						toast.error('同时下载视频和音频时，请指定音频存储位置');
+						return;
+					}
 					await api.insertSubmission({
 						upper_id: parseInt(submissionForm.upper_id),
-						path: submissionForm.path
+						path: submissionForm.path.trim(),
+						audioPath: submissionForm.audioPath.trim() || undefined,
+						downloadMode: submissionForm.downloadMode,
+						audioFormat: submissionForm.audioFormat
 					});
 					break;
 				case 'normal_videos':
@@ -845,13 +917,30 @@
 				编辑视频源: {editingSource?.name || ''}
 			</Dialog.Title>
 			<div class="mt-6 space-y-6">
-				<!-- 下载路径 -->
+				<!-- 下载类型与路径 -->
+				<VideoSourceDownloadOptions
+					id="edit-download"
+					bind:mode={editForm.downloadMode}
+					bind:audioFormat={editForm.audioFormat}
+					onModeChange={(mode) => {
+						useCustomFilterOption = true;
+						if (editFilterOption) {
+							editFilterOption.audio_only = mode === 'audio';
+							editFilterOption.save_audio = mode === 'video_audio';
+							if (mode === 'audio') editForm.audioPath = '';
+						}
+					}}
+					onAudioFormatChange={(format) => {
+						useCustomFilterOption = true;
+						if (editFilterOption) editFilterOption.audio_format = format;
+					}}
+				/>
 				<div class="space-y-4">
 					<DownloadPathSelector
 						id="edit-path"
 						bind:value={editForm.path}
 						existingPaths={allExistingPaths}
-						label={isEditSaveAudio ? '视频存储位置' : '下载路径'}
+						label={isEditSaveAudio ? '视频存储位置' : isEditAudioOnly ? '音频存储位置' : '下载路径'}
 						tooltipContent={isEditSaveAudio
 							? '同时下载视频和音频时，视频及相关元数据文件的保存目标目录。'
 							: '视频/音频文件的保存目标目录。'}
@@ -920,7 +1009,11 @@
 					</div>
 					{#if editFilterOption}
 						<div class="border-muted ml-3 border-l-2 pl-6">
-							<FilterOptionEditor bind:value={editFilterOption} disabled={!useCustomFilterOption} />
+							<FilterOptionEditor
+								bind:value={editFilterOption}
+								disabled={!useCustomFilterOption}
+								showDownloadMode={false}
+							/>
 						</div>
 					{/if}
 				</div>
@@ -1055,6 +1148,11 @@
 								class="mt-1"
 							/>
 						</div>
+						<VideoSourceDownloadOptions
+							id="favorite-download"
+							bind:mode={favoriteForm.downloadMode}
+							bind:audioFormat={favoriteForm.audioFormat}
+						/>
 					</div>
 				{:else if addDialogType === 'collections'}
 					<div class="space-y-4">
@@ -1098,6 +1196,11 @@
 							</div>
 						</div>
 						<p class="text-muted-foreground text-xs">可从合集/列表页面URL中获取相应ID</p>
+						<VideoSourceDownloadOptions
+							id="collection-download"
+							bind:mode={collectionForm.downloadMode}
+							bind:audioFormat={collectionForm.audioFormat}
+						/>
 					</div>
 				{:else if addDialogType === 'submissions'}
 					<div class="space-y-4">
@@ -1111,6 +1214,11 @@
 								class="mt-1"
 							/>
 						</div>
+						<VideoSourceDownloadOptions
+							id="submission-download"
+							bind:mode={submissionForm.downloadMode}
+							bind:audioFormat={submissionForm.audioFormat}
+						/>
 					</div>
 				{:else}
 					<div class="space-y-4">
@@ -1172,25 +1280,67 @@
 				<div class="mt-4">
 					{#if addDialogType === 'favorites'}
 						<DownloadPathSelector
-							id="path"
+							id="favorite-path"
 							bind:value={favoriteForm.path}
 							existingPaths={allExistingPaths}
+							label={favoriteForm.downloadMode === 'video_audio'
+								? '视频存储位置'
+								: favoriteForm.downloadMode === 'audio'
+									? '音频存储位置'
+									: '下载路径'}
 							placeholder="请输入下载路径，例如：/path/to/download"
 						/>
+						{#if favoriteForm.downloadMode === 'video_audio'}
+							<DownloadPathSelector
+								id="favorite-audio-path"
+								bind:value={favoriteForm.audioPath}
+								existingPaths={allExistingPaths}
+								label="音频存储位置"
+								placeholder="请输入音频存储路径，例如：/path/to/audio"
+							/>
+						{/if}
 					{:else if addDialogType === 'collections'}
 						<DownloadPathSelector
 							id="path"
 							bind:value={collectionForm.path}
+							label={collectionForm.downloadMode === 'video_audio'
+								? '视频存储位置'
+								: collectionForm.downloadMode === 'audio'
+									? '音频存储位置'
+									: '下载路径'}
 							existingPaths={allExistingPaths}
 							placeholder="请输入下载路径，例如：/path/to/download"
 						/>
+						{#if collectionForm.downloadMode === 'video_audio'}
+							<DownloadPathSelector
+								id="collection-audio-path"
+								bind:value={collectionForm.audioPath}
+								existingPaths={allExistingPaths}
+								label="音频存储位置"
+								placeholder="请输入音频存储路径，例如：/path/to/audio"
+							/>
+						{/if}
 					{:else if addDialogType === 'submissions'}
 						<DownloadPathSelector
 							id="path"
 							bind:value={submissionForm.path}
+							label={submissionForm.downloadMode === 'video_audio'
+								? '视频存储位置'
+								: submissionForm.downloadMode === 'audio'
+									? '音频存储位置'
+									: '下载路径'}
 							existingPaths={allExistingPaths}
 							placeholder="请输入下载路径，例如：/path/to/download"
 						/>
+						{#if submissionForm.downloadMode === 'video_audio'}
+							<DownloadPathSelector
+								id="submission-audio-path"
+								bind:value={submissionForm.audioPath}
+								existingPaths={allExistingPaths}
+								label="音频存储位置"
+								placeholder="请输入音频存储路径，例如：/path/to/audio"
+							/>
+						{/if}
 					{:else}
 						<div class="space-y-4">
 							<DownloadPathSelector

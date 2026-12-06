@@ -210,6 +210,9 @@ export interface UppersResponse {
 export interface InsertFavoriteRequest {
 	fid: number;
 	path: string;
+	audioPath?: string;
+	downloadMode?: NormalVideoDownloadMode;
+	audioFormat?: AudioFormat;
 }
 
 export interface InsertCollectionRequest {
@@ -217,11 +220,17 @@ export interface InsertCollectionRequest {
 	mid: number;
 	collection_type?: number;
 	path: string;
+	audioPath?: string;
+	downloadMode?: NormalVideoDownloadMode;
+	audioFormat?: AudioFormat;
 }
 
 export interface InsertSubmissionRequest {
 	upper_id: number;
 	path: string;
+	audioPath?: string;
+	downloadMode?: NormalVideoDownloadMode;
+	audioFormat?: AudioFormat;
 }
 
 export type NormalVideoDownloadMode = 'video' | 'audio' | 'video_audio';
